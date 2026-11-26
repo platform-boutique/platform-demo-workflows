@@ -28,16 +28,14 @@ CFG = {
   "ad-service": dict(lang="java", with_={}, trivy=""),
   "product-catalog-db": dict(lang="none", with_={}, trivy=""),
   "cart-service": dict(lang="dotnet", with_={"solution": "cartservice.sln", "project": "src/cartservice.csproj", "test-project": "tests/cartservice.tests.csproj"}, trivy=""),
-  # The five services below have NO helm chart yet (deferred): they get the pull-request caller only. When the chart and the lines in
-  # platform-demo-helm envs/{dev,stage,prod}/workloads.yaml exist, delete `publish=False` and regenerate: publish.yaml appears and the
-  # merge button starts it. They are Go gRPC + Postgres (build-path default ./cmd/server/...; the integration tests carry the build tag
-  # `integration`, so the default test-packages ./... does not run them and needs no database) or Python/Locust. No smoke test: the
-  # server needs Postgres at start-up.
-  "review-service": dict(lang="go", with_={}, trivy="", publish=False),
-  "order-service": dict(lang="go", with_={}, trivy="", publish=False),
-  "user-service": dict(lang="go", with_={}, trivy="", publish=False),
-  "inventory-service": dict(lang="go", with_={}, trivy="", publish=False),
-  # no inbound API; the entry point is src/loadgen/__main__.py, not the default src/server.py
+  # Go gRPC + Postgres (build-path default ./cmd/server/...; the integration tests carry the build tag `integration`, so the default
+  # test-packages ./... does not run them and needs no database). No smoke test: the server needs Postgres at start-up.
+  "review-service": dict(lang="go", with_={}, trivy=""),
+  "order-service": dict(lang="go", with_={}, trivy=""),
+  "user-service": dict(lang="go", with_={}, trivy=""),
+  "inventory-service": dict(lang="go", with_={}, trivy=""),
+  # A batch tool that is never deployed to the cluster (owner decision), so no chart and no Publish. It has no inbound API; the
+  # entry point is src/loadgen/__main__.py, not the default src/server.py
   "load-generator": dict(lang="python", with_={"build-check-file": "src/loadgen/__main__.py"}, trivy="", publish=False),
 }
 if svc not in CFG:

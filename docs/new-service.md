@@ -43,7 +43,11 @@ not get a Publish caller. In `CFG`, `publish=False` makes the generator
 - write `ci.yaml` only (no `publish.yaml`; an old one in the directory is removed), and
 - give the merge button `start-publish: false`, so the `merge` job squash-merges and starts nothing.
 
-Currently `publish=False`: `review-service`, `order-service`, `user-service`, `inventory-service`, `load-generator`. When the chart and the values
-files for the environments exist in `platform-demo-helm`: delete `publish=False` from the entry, run `tools/gen-callers.py` again (same
-arguments), create the `stage` and `prod` environments and the secrets above, commit the two changed files. `tools/test-generators.py` and
-`tools/check-permissions.py` carry a list of the services without Publish; update it in the same commit.
+Currently `publish=False`: `load-generator` only (a batch tool that is never deployed). For a new service: when the chart exists in
+`platform-demo-helm`, delete `publish=False` from the entry, run `tools/gen-callers.py` again (same arguments), create the `stage` and
+`prod` environments and the secrets above, and commit the two changed files. Update the list of services without Publish in
+`tools/test-generators.py` and `tools/check-permissions.py` in the same commit.
+
+A first release has no values files to edit, so the first Publish run stops at `Open dev PR` after the image is published and signed.
+Add `envs/<env>/values/<service>.yaml` (`image.tag` and that signed `image.digest`) for dev, then stage, then prod, one pull request each
+with the label `allow-mixed-image-change` (a new file counts as more than an image change), then re-run the failed jobs.
