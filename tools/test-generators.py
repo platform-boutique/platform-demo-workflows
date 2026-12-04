@@ -367,9 +367,9 @@ if shutil.which("git"):
 src = open(CALLERS).read()
 cfg_block = src[src.index("CFG = {"):src.index("if svc not in CFG")]
 SERVICES = re.findall(r'^  "([a-z-]+)": dict\(', cfg_block, re.M)
-PUBLISH_OFF = {"review-service", "order-service", "user-service", "inventory-service", "load-generator"}  # no helm chart yet
+PUBLISH_OFF = {"load-generator"}  # never deployed to the cluster
 check("callers: CFG lists 16 services (15 app repositories + product-catalog-db)", len(SERVICES) == 16, str(SERVICES))
-check("callers: the five new services are in CFG", PUBLISH_OFF <= set(SERVICES))
+check("callers: the services without Publish are in CFG", PUBLISH_OFF <= set(SERVICES))
 
 
 def gen(svc, script=CALLERS, workdir=None):
@@ -395,22 +395,22 @@ for svc in SERVICES:
     sp = (ci["jobs"]["merge"].get("with") or {}).get("start-publish", True)
     check(f"callers[{svc}]: merge button starts Publish exactly where publish.yaml exists", sp == has_pub, f"start-publish={sp}")
 
-# the flag flips: remove `publish=False` of review-service in a copy of the generator -> publish.yaml appears, start-publish is back to default
+# the flag flips: remove `publish=False` of load-generator in a copy of the generator -> publish.yaml appears, start-publish is back to default
 with tempfile.TemporaryDirectory() as tmp:
     flipped = os.path.join(tmp, "gen-callers.py")
-    text = src.replace('"review-service": dict(lang="go", with_={}, trivy="", publish=False)', '"review-service": dict(lang="go", with_={}, trivy="")')
+    text = src.replace('"load-generator": dict(lang="python", with_={"build-check-file": "src/loadgen/__main__.py"}, trivy="", publish=False)', '"load-generator": dict(lang="python", with_={"build-check-file": "src/loadgen/__main__.py"}, trivy="")')
     check("callers: flip test edits the entry", text != src)
     open(flipped, "w").write(text)
-    out, r = gen("review-service", flipped)
+    out, r = gen("load-generator", flipped)
     ci, pub = wf(out, "ci.yaml"), wf(out, "publish.yaml")
-    check("callers: without publish=False review-service gets publish.yaml", r.returncode == 0 and pub is not None, r.stderr)
+    check("callers: without publish=False load-generator gets publish.yaml", r.returncode == 0 and pub is not None, r.stderr)
     check("callers: ... and the merge button starts it", ci is not None and "with" not in ci["jobs"]["merge"])
-    check("callers: ... and publish.yaml calls service-publish with app: review-service",
-          pub is not None and pub["jobs"]["publish"]["with"]["app"] == "review-service" and "service-publish.yaml@" in pub["jobs"]["publish"]["uses"])
+    check("callers: ... and publish.yaml calls service-publish with app: load-generator",
+          pub is not None and pub["jobs"]["publish"]["with"]["app"] == "load-generator" and "service-publish.yaml@" in pub["jobs"]["publish"]["uses"])
 
     # a leftover publish.yaml of an earlier run is removed when the flag is off (the generator owns the directory)
-    stale, r = gen("review-service", flipped)
-    r = run(CALLERS, stale, "review-service", SHA, VER)
+    stale, r = gen("load-generator", flipped)
+    r = run(CALLERS, stale, "load-generator", SHA, VER)
     check("callers: publish=False removes a stale publish.yaml", r.returncode == 0 and wf(stale, "publish.yaml") is None, r.stderr)
 
     # inconsistent settings
@@ -419,8 +419,8 @@ with tempfile.TemporaryDirectory() as tmp:
     _, r = gen("product-catalog-db", bad)
     check("callers: publish=True with lang=none is an error", r.returncode != 0 and "contradicts" in r.stderr, r.stderr)
     bad2 = os.path.join(tmp, "bad-type.py")
-    open(bad2, "w").write(src.replace('"order-service": dict(lang="go", with_={}, trivy="", publish=False)', '"order-service": dict(lang="go", with_={}, trivy="", publish="no")'))
-    _, r = gen("order-service", bad2)
+    open(bad2, "w").write(src.replace('trivy="", publish=False),', 'trivy="", publish="no"),'))
+    _, r = gen("load-generator", bad2)
     check("callers: a non-boolean publish is an error", r.returncode != 0 and "must be True or False" in r.stderr, r.stderr)
 
 _, r = gen("no-such-service")

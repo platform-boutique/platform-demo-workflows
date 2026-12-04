@@ -69,7 +69,7 @@ SERVICES = ("checkout-service", "shipping-service", "frontend", "product-catalog
             "email-service", "recommendation-service", "ad-service", "cart-service", "product-catalog-db", "review-service", "order-service",
             "user-service", "inventory-service", "load-generator")
 # no publish.yaml: no image pipeline (product-catalog-db) or no helm chart yet (publish=False in gen-callers.py)
-NO_PUBLISH = {"product-catalog-db", "review-service", "order-service", "user-service", "inventory-service", "load-generator"}
+NO_PUBLISH = {"product-catalog-db", "load-generator"}
 problems = []
 with tempfile.TemporaryDirectory() as tmp:
     for svc in SERVICES:
