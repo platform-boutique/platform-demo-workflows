@@ -22,8 +22,10 @@ CFG = {
   "frontend": dict(lang="go", with_={}, trivy=""),
   "product-catalog-service": dict(lang="go", with_={"test-packages": "./internal/..."}, trivy=""),
   "currency-service": dict(lang="node", with_={"smoke-port": '"7000"', "smoke-script": ".github/smoke.sh"}, trivy=".trivyignore"),
-  "payment-service": dict(lang="node", with_={"smoke-port": '"50051"'}, trivy=".trivyignore"),
-  "email-service": dict(lang="python", with_={}, trivy=".trivyignore"),
+  # P1-16: the Postgres tests run in the pipeline (TEST-02). The script starts its own postgres:17-alpine container.
+  "payment-service": dict(lang="node", with_={"smoke-port": '"50051"', "integration-command": '"npm run test:integration"'}, trivy=".trivyignore"),
+  # P1-16: whole suite with the Postgres and Kafka tests switched on (they start their own containers); 411 passed locally on Python 3.12.
+  "email-service": dict(lang="python", with_={"integration-command": '"PG_INTEGRATION=1 KAFKA_INTEGRATION=1 pytest"'}, trivy=".trivyignore"),
   "recommendation-service": dict(lang="python", with_={}, trivy=".trivyignore"),
   "ad-service": dict(lang="java", with_={}, trivy=""),
   "product-catalog-db": dict(lang="none", with_={}, trivy=""),
