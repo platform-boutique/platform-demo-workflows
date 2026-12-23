@@ -255,6 +255,8 @@ jobs:
           code=$?
           set -e
           terraform -chdir="$PLAN_DIRECTORY" show -no-color tfplan > plan.txt 2>/dev/null || cp plan.log plan.txt
+          # A failed plan still saves a partial one, which `show` prints without the error: publish the plan's own output, whose end holds it.
+          if [ "$code" -ne 0 ]; then cat plan.log; tail -c 60000 plan.log > plan.txt; fi
           {
             echo '<!-- terraform-plan -->'
             echo "### Terraform plan (\`$PLAN_DIRECTORY\`, no refresh)"
